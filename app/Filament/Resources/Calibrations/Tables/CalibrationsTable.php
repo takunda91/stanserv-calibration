@@ -35,7 +35,10 @@ class CalibrationsTable
             ])
             ->recordActions([
                 ActionGroup::make([
-                    EditAction::make()->visible(fn($record) => $record->status === CalibrationStatus::pending),
+                    EditAction::make()->visible(fn($record) => in_array($record->status, [
+                        CalibrationStatus::pending,
+                        CalibrationStatus::in_progress,
+                    ], true)),
                     ViewAction::make(),
                     RestoreAction::make(),
                     self::startCalibrationAction(),
@@ -114,32 +117,56 @@ class CalibrationsTable
 
     private static function completeCalibration(): Action
     {
+        $technicianOptions = function (): array {
+            $techs = User::whereHas('roles', fn($q) => $q->where('name', 'technician'))
+                ->pluck('name', 'id')
+                ->toArray();
+
+            return !empty($techs) ? $techs : User::pluck('name', 'id')->toArray();
+        };
+
         return Action::make('Complete Calibration')
             ->color('success')
             ->icon(Heroicon::OutlinedDocumentCheck)
             ->visible(fn($record) => $record->status === CalibrationStatus::in_progress && $record->up_to_date)
             ->requiresConfirmation()
             ->schema([
+                TextInput::make('coupling_height_before')
+                    ->label('Coupling Height Before (Fore)')
+                    ->numeric()
+                    ->suffix('mm')
+                    ->default(fn($record) => $record->coupling_height_before),
+                TextInput::make('coupling_height_after')
+                    ->label('Coupling Height After (Aft)')
+                    ->numeric()
+                    ->suffix('mm')
+                    ->default(fn($record) => $record->coupling_height_after),
                 Select::make('sign_off_list.vehicle_checked_by')
                     ->label('Vehicle Checked by')
                     ->preload()
                     ->searchable()
-                    ->options(fn() => User::role('technician')->pluck('name', 'id')),
+                    ->options($technicianOptions),
                 Select::make('sign_off_list.calibrated_by')
                     ->label('Calibrated By (Dipping)')
                     ->preload()
                     ->searchable()
-                    ->options(fn() => User::role('technician')->pluck('name', 'id')),
+                    ->options($technicianOptions),
                 Select::make('sign_off_list.meter_controlled_by')
                     ->preload()
                     ->searchable()
-                    ->options(fn() => User::role('technician')->pluck('name', 'id')),
+                    ->options($technicianOptions),
                 Select::make('sign_off_list.sticker_put_by')
                     ->preload()
                     ->searchable()
-                    ->options(fn() => User::role('technician')->pluck('name', 'id')),
+                    ->options($technicianOptions),
             ])
             ->action(function ($record, array $data) {
+                $record->coupling_height_before = filled($data['coupling_height_before'] ?? null)
+                    ? $data['coupling_height_before']
+                    : $record->coupling_height_before;
+                $record->coupling_height_after = filled($data['coupling_height_after'] ?? null)
+                    ? $data['coupling_height_after']
+                    : $record->coupling_height_after;
                 $record->sign_off_list = $data['sign_off_list'];
                 $record->complete_by = auth()->id();
                 $record->complete_date = now();

@@ -715,12 +715,18 @@
                 <p>THE ACCURACIES OF ALL MEASUREMENTS ARE TRACEABLE TO NATIONAL STANDARDS AS MAINTAINED BY THE TRADE
                     MEASURES (ASSIZE) (AMENDMENT REGULATIONS 1989, THROUGH VERIFICATION CERTIFICATE NUMBER 0010.</p>
                 <span class="tr-heading">IN ACCORDANCE WITH THE GOVERNMENT TRADE MEASURES (ASSIZE) REGULATIONS THIS
-                    CERTIFICATE MUST NOT BE USED FOR RETAIL PURPOSES.</span>
-                <p><strong>COUPLING HEIGHTS:</strong> Fore: 10 mm &nbsp;/&nbsp; Aft: ______ mm</p>
-                <p><strong>ALL DIP HEIGHT READINGS MUST BE TAKEN FROM THE MARKED POSITION OF EACH MANHOLE, WITH AIRBAGS
-                        ON THE HORSE COMPLETELY EMPTY. (EXTRA CAUTION WHEN CHECKING REFERENCE HEIGHT ON COMPARTMENT
-                        4)</strong>
+                    CERTIFICATE MUST NOT BE USED FOR TRADE PURPOSES.</span>
+                <p><strong>COUPLING HEIGHTS:</strong>
+                    Fore: {{ filled($calibration->coupling_height_before) ? $calibration->coupling_height_before . ' mm' : '______ mm' }}
+                    &nbsp;/&nbsp;
+                    Aft: {{ filled($calibration->coupling_height_after) ? $calibration->coupling_height_after . ' mm' : '______ mm' }}
                 </p>
+                @php
+                    $certificateDipNote = filled($calibration->meta['certificate_note'] ?? null)
+                        ? $calibration->meta['certificate_note']
+                        : \App\Enums\CertificateDipNotes::AIRBAGS_EMPTY->value;
+                @endphp
+                <p><strong>{{ $certificateDipNote }}</strong></p>
             </div>
 
             {{-- Signatures --}}

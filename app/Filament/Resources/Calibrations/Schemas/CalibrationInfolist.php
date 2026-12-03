@@ -48,13 +48,14 @@ class CalibrationInfolist
                                             TextEntry::make('number')->label('Compartment #')->numeric(),
                                             TextEntry::make('starting_volume')->label('Starting Volume (L)')->numeric(thousandsSeparator: ' '),
                                             TextEntry::make('capacity')->label('Max Capacity (L)')->numeric(thousandsSeparator: ' '),
+                                            TextEntry::make('height')->label('Ref Height (mm)')->default('N/A')->numeric(thousandsSeparator: ' '),
                                             IconEntry::make('is_updated')->label('Readings Processed')->state(fn($record) => $record->is_read_same_as_interpolated)->boolean(),
                                             Actions::make([
                                                 self::generateReadingsAction(),
                                                 self::generateInterpolationsAction(),
                                                 self::generateInterpolationChartFlow()
                                             ])->visible(fn($record) => $record->readings->count() > 0),
-                                        ])->columns(5)
+                                        ])->columns(6)
                                 ]),
                             Tab::make('Readings')
                                 ->badge(fn($record) => $record->readings->count())
@@ -85,9 +86,16 @@ class CalibrationInfolist
                     TextEntry::make('calibrate_using'),
                     TextEntry::make('calibration_date')
                         ->date(),
-                    TextEntry::make('coupling_height_before')->default('n/a')
-                        ->numeric(thousandsSeparator: ' '),
+                    TextEntry::make('coupling_height_before')
+                        ->label('Coupling Height Before (Fore)')
+                        ->default('n/a')
+                        ->suffix(fn($state) => is_numeric($state) ? ' mm' : ''),
+                    TextEntry::make('coupling_height_after')
+                        ->label('Coupling Height After (Aft)')
+                        ->default('n/a')
+                        ->suffix(fn($state) => is_numeric($state) ? ' mm' : ''),
                     TextEntry::make('technicians_list')->label('Technicians'),
+                    TextEntry::make('meta.certificate_note')->label('Certificate Dip-Reading Note')->columnSpanFull(),
                     TextEntry::make('meta.remarks'),
                     TextEntry::make('status'),
                     TextEntry::make('complete_date')->date()->visible(fn($record) => $record->status === CalibrationStatus::completed),

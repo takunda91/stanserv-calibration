@@ -4,26 +4,19 @@ namespace App\Filament\Resources\Calibrations\Pages;
 
 use App\Filament\Resources\Calibrations\CalibrationResource;
 use App\Filament\Resources\Calibrations\Schemas\CustomActions\ImportReadings;
-use App\Models\Calibration;
+use App\Models\CalibrationCompartment;
 use App\Models\CalibrationReading;
-use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use JetBrains\PhpStorm\NoReturn;
-use Tiptap\Nodes\Text;
 
 class CalibrationReadings extends Page
 {
@@ -36,24 +29,113 @@ class CalibrationReadings extends Page
     public string|int|null|Model $record;
     public array $data = [];
 
+    /** @var array<int, string|int|float|null> */
+    public array $heights = [];
+
+    /** @var array<int, array<int|string, string|int|float|null>> */
+    public array $dips = [];
+
+    /** @var array<int, array{number: int, starting_volume: int, capacity: int, volumes: list<int>}> */
+    public array $compartmentMeta = [];
+
+    public int $activeCompartment = 1;
+
     #[NoReturn]
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
-        $grouped = $this->record->readings
-            ->groupBy('compartment_number')
-            ->mapWithKeys(fn($group, $i) => [
-                "compartment_{$i}_readings" => $group->map(fn($r) => [
-                    'id' => $r->id,
-                    'dip_mm' => $r->dip_mm,
-                    'volume_l' => $r->volume,
-                ])->toArray(),
-            ])
-            ->toArray();
-
-        $this->form->fill($grouped);
+        $this->loadCompartmentState();
     }
 
+    public function loadCompartmentState(): void
+    {
+        $this->record->refresh();
+        $this->record->load(['compartments', 'readings', 'truck']);
+
+        $this->heights = [];
+        $this->dips = [];
+        $this->compartmentMeta = [];
+
+        $readingsByCompartment = $this->record->readings->groupBy('compartment_number');
+        $compartments = $this->record->compartments->sortBy('number')->values();
+
+        if ($compartments->isNotEmpty() && !$compartments->contains('number', $this->activeCompartment)) {
+            $this->activeCompartment = (int) $compartments->first()->number;
+        }
+
+        foreach ($compartments as $compartment) {
+            $compNo = (int) $compartment->number;
+            $minVol = max(0, (int) round((float) $compartment->starting_volume));
+            $maxVol = max($minVol, (int) round((float) $compartment->capacity));
+
+            $volumes = [];
+            if ($maxVol > 0) {
+                $stepStart = $minVol > 0 ? $minVol : 100;
+                for ($v = $stepStart; $v <= $maxVol; $v += 100) {
+                    $volumes[] = $v;
+                }
+                if (empty($volumes) || end($volumes) !== $maxVol) {
+                    $volumes[] = $maxVol;
+                }
+            }
+
+            $existing = $readingsByCompartment->get($compNo, collect());
+            $compDips = [];
+
+            foreach ($existing as $reading) {
+                $vol = (int) round((float) $reading->volume);
+                $volumes[] = $vol;
+                $compDips[(string) $vol] = $reading->dip_mm;
+            }
+
+            $volumes = array_values(array_unique($volumes));
+            sort($volumes, SORT_NUMERIC);
+
+            // Ensure every predefined volume key exists for clean Livewire binding
+            foreach ($volumes as $vol) {
+                $key = (string) $vol;
+                if (!array_key_exists($key, $compDips)) {
+                    $compDips[$key] = '';
+                }
+            }
+
+            $this->heights[$compNo] = $compartment->height !== null
+                ? (fmod((float) $compartment->height, 1.0) === 0.0 ? (int) $compartment->height : (float) $compartment->height)
+                : '';
+            $this->dips[$compNo] = $compDips;
+            $this->compartmentMeta[$compNo] = [
+                'number' => $compNo,
+                'starting_volume' => $minVol,
+                'capacity' => $maxVol,
+                'volumes' => $volumes,
+            ];
+        }
+    }
+
+    public function addCustomVolume(int $compartmentNumber, $volume): void
+    {
+        if (!isset($this->compartmentMeta[$compartmentNumber])) {
+            return;
+        }
+
+        $vol = (int) $volume;
+        if ($vol <= 0) {
+            Notification::make()
+                ->title('Invalid Volume')
+                ->body('Please enter a positive volume in litres.')
+                ->warning()
+                ->send();
+            return;
+        }
+
+        $volumes = $this->compartmentMeta[$compartmentNumber]['volumes'];
+        if (!in_array($vol, $volumes, true)) {
+            $volumes[] = $vol;
+            sort($volumes, SORT_NUMERIC);
+            $this->compartmentMeta[$compartmentNumber]['volumes'] = $volumes;
+            $this->dips[$compartmentNumber][(string) $vol] = '';
+        }
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -64,89 +146,106 @@ class CalibrationReadings extends Page
                     ->headerActions([
                         ViewAction::make()->color('primary'),
                         ImportReadings::make()
+                            ->after(fn () => $this->loadCompartmentState()),
                     ])
                     ->schema([
                         TextEntry::make('truck_owner')->state($this->record->truck->owner_name)->label('Client'),
                         TextEntry::make('calibration_date')->state($this->record->calibration_date)->date()->label('Calibration Date'),
                         TextEntry::make('reg_numbers')->state($this->record->truck->reg_info)->label('Reg Numbers'),
                         TextEntry::make('technicians')->state($this->record->technicians_list)->label('Technicians'),
-                        TextEntry::make('remarks')->state($this->record->meta['remarks'])->label('Remarks'),
+                        TextEntry::make('remarks')->state($this->record->meta['remarks'] ?? null)->label('Remarks'),
                     ]),
-                Tabs::make('Compartment Readings')
-                    ->tabs(function () {
-                        $compartments = $this->record->compartments;
-                        $tabs = [];
-                        foreach ($compartments as $compartment) {
-                            $tabs[] = Tabs\Tab::make("Compartment $compartment->number")
-                                ->badge($compartment->readings()->count())->badgeColor('warning')
-                                ->icon(Heroicon::Truck)
-                                ->schema([
-                                    Repeater::make("compartment_{$compartment->number}_readings")
-                                        ->label("Readings for Compartment $compartment->number")
-                                        ->schema([
-                                            Hidden::make('id')->dehydrated(),
-                                            TextInput::make('dip_mm')
-                                                ->label('Dip (mm)')
-                                                ->numeric()
-                                                ->required(),
-                                            TextInput::make('volume_l')
-                                                ->label('Volume (L)')
-                                                ->numeric()
-                                                ->required(),
-                                        ])
-                                        ->columns(2)
-                                        ->addActionLabel('Add Reading'),
-                                ]);
-                        }
-                        return $tabs;
-                    })
             ]);
     }
 
-    public function saveReading()
+    public function saveReading(): void
     {
-        $data = $this->form->getState();
-        $readingIdsToKeep = [];
+        // Validate numeric inputs before persisting
+        foreach ($this->heights as $compNo => $height) {
+            if (filled($height) && (!is_numeric($height) || (float) $height < 0)) {
+                Notification::make()
+                    ->title('Invalid Reference Height')
+                    ->body("Compartment {$compNo} reference height must be a valid positive number.")
+                    ->danger()
+                    ->send();
+                return;
+            }
+        }
 
-        foreach ($data as $key => $readings) {
-            if (!str_starts_with($key, 'compartment_')) continue;
-
-            preg_match('/compartment_(\d+)_readings/', $key, $matches);
-            $compartmentNo = $matches[1] ?? null;
-            foreach ($readings as $reading) {
-                if (isset($reading['id']) && $reading['id']) {
-                    // Update existing reading
-                    $calibrationReading = CalibrationReading::find($reading['id']);
-                    if ($calibrationReading) {
-                        $calibrationReading->update([
-                            'dip_mm' => $reading['dip_mm'],
-                            'volume' => $reading['volume_l'],
-                        ]);
-                        $readingIdsToKeep[] = $reading['id'];
-                    }
-                } else {
-                    // Create new reading
-                    $calibrationReading = CalibrationReading::create([
-                        'calibration_id' => $this->record->id,
-                        'compartment_number' => $compartmentNo,
-                        'dip_mm' => $reading['dip_mm'],
-                        'volume' => $reading['volume_l'],
-                        'captured_by' => auth()->user()->id,
-                    ]);
-                    $readingIdsToKeep[] = $calibrationReading->id;
+        foreach ($this->dips as $compNo => $volMap) {
+            foreach ($volMap as $vol => $dip) {
+                if (filled($dip) && (!is_numeric($dip) || (float) $dip < 0)) {
+                    Notification::make()
+                        ->title('Invalid Dip Reading')
+                        ->body("Compartment {$compNo} at {$vol} L must have a valid positive dip value.")
+                        ->danger()
+                        ->send();
+                    return;
                 }
             }
         }
 
+        DB::transaction(function () {
+            foreach ($this->heights as $compNo => $height) {
+                CalibrationCompartment::where('calibration_id', $this->record->id)
+                    ->where('number', (int) $compNo)
+                    ->update([
+                        'height' => filled($height) ? (float) $height : null,
+                    ]);
+            }
 
-// Delete readings that were removed from repeaters
-        CalibrationReading::where('calibration_id', $this->record->id)
-            ->whereNotIn('id', $readingIdsToKeep)
-            ->delete();
+            foreach ($this->dips as $compNo => $volMap) {
+                $compNo = (int) $compNo;
+                $existingByVolume = CalibrationReading::where('calibration_id', $this->record->id)
+                    ->where('compartment_number', $compNo)
+                    ->get()
+                    ->keyBy(fn ($r) => (int) round((float) $r->volume));
 
-        Notification::make()->title('Readings Saved Successfully')->body('Readings Saved Successfully')
-            ->success()->send();
+                $keptIds = [];
+
+                foreach ($volMap as $vol => $dip) {
+                    if (!filled($dip)) {
+                        continue;
+                    }
+
+                    $volumeInt = (int) $vol;
+                    $dipValue = (int) round((float) $dip);
+
+                    if ($existingByVolume->has($volumeInt)) {
+                        $reading = $existingByVolume->get($volumeInt);
+                        if ((int) $reading->dip_mm !== $dipValue) {
+                            $reading->update(['dip_mm' => $dipValue]);
+                        }
+                        $keptIds[] = $reading->id;
+                    } else {
+                        $reading = CalibrationReading::create([
+                            'calibration_id' => $this->record->id,
+                            'compartment_number' => $compNo,
+                            'volume' => $volumeInt,
+                            'dip_mm' => $dipValue,
+                            'captured_by' => auth()->id(),
+                        ]);
+                        $keptIds[] = $reading->id;
+                    }
+                }
+
+                $deleteQuery = CalibrationReading::where('calibration_id', $this->record->id)
+                    ->where('compartment_number', $compNo);
+
+                if (!empty($keptIds)) {
+                    $deleteQuery->whereNotIn('id', $keptIds);
+                }
+
+                $deleteQuery->delete();
+            }
+        });
+
+        $this->loadCompartmentState();
+
+        Notification::make()
+            ->title('Readings Saved Successfully')
+            ->body('Reference heights and dip readings have been saved.')
+            ->success()
+            ->send();
     }
-
-
 }

@@ -74,7 +74,10 @@ class CalibrationResource extends Resource
 
     public static function canEdit($record): bool
     {
-       return $record->status === CalibrationStatus::pending;
+        return in_array($record->status, [
+            CalibrationStatus::pending,
+            CalibrationStatus::in_progress,
+        ], true);
     }
 
 

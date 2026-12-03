@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Calibrations\Schemas;
 
 use App\Enums\CalibrateUsing;
 use App\Enums\CalibrationStatus;
+use App\Enums\CertificateDipNotes;
 use App\Models\Calibration;
 use App\Models\Truck;
 use App\Models\User;
@@ -11,6 +12,7 @@ use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -39,37 +41,83 @@ class CalibrationForm
                         ->columns(3)
                         ->schema([
                             Select::make('truck_id')
-                                ->relationship('truck', modifyQueryUsing: fn(Builder $query) => $query->notInCalibration())
+                                ->relationship(
+                                    'truck',
+                                    modifyQueryUsing: fn(Builder $query, ?Model $record) => $query->where(function (Builder $q) use ($record) {
+                                        $q->notInCalibration();
+                                        if ($record?->truck_id) {
+                                            $q->orWhere('trucks.id', $record->truck_id);
+                                        }
+                                    })
+                                )
                                 ->getOptionLabelFromRecordUsing(fn($record) => "$record->owner_name ($record->horse_reg | $record->trailer_reg)")
+                                ->disabled(fn(?Model $record) => $record?->status === CalibrationStatus::in_progress)
+                                ->dehydrated()
                                 ->preload()
                                 ->required(),
                             TextInput::make('calibration_number')
                                 ->helperText('Will be used as certificate  number')
                                 ->default(Calibration::generateCalibrationNumber())
-                                ->unique()->required(),
+                                ->unique(ignoreRecord: true)->required(),
                             Select::make('calibrate_using')
                                 ->options(CalibrateUsing::class)
                                 ->required(),
                             DatePicker::make('calibration_date'),
-                            TextInput::make('coupling_height_before')->numeric(),
+                            TextInput::make('coupling_height_before')
+                                ->label('Coupling Height Before (Fore)')
+                                ->numeric()
+                                ->suffix('mm'),
+                            TextInput::make('coupling_height_after')
+                                ->label('Coupling Height After (Aft)')
+                                ->numeric()
+                                ->suffix('mm'),
                             TextInput::make('number_of_compartments')->numeric()
                                 ->dehydrated(false)
                                 ->minValue(1)
                                 ->live()
                                 ->required()
-                                ->afterStateHydrated(function (Get $get, Set $set, $state, Model $record = null) {
+                                ->disabled(fn(?Model $record) => $record?->status === CalibrationStatus::in_progress)
+                                ->afterStateHydrated(function (Get $get, Set $set, $state, ?Model $record = null) {
                                     $count = $record ? $record->compartments()->count() : 1;
                                     if (is_null($state) || $state === '') {
                                         $set('number_of_compartments', $count);
                                     }
                                 }),
-                            Select::make('meta.technicians')
+                            TagsInput::make('meta.technicians')
                                 ->label('Technicians')
-                                ->multiple()
-                                ->preload()
-                                ->searchable()
-                                ->options(fn() => User::role('technician')->pluck('name', 'id'))
-                                ->helperText('Select all technicians who handled this calibration'),
+                                ->placeholder('Type technician name and press Enter')
+                                ->suggestions(function () {
+                                    $techs = User::whereHas('roles', fn(Builder $q) => $q->where('name', 'technician'))
+                                        ->pluck('name')
+                                        ->toArray();
+
+                                    return !empty($techs) ? $techs : User::pluck('name')->toArray();
+                                })
+                                ->formatStateUsing(fn($state) => collect($state ?? [])
+                                    ->map(fn($item) => is_numeric($item) ? (User::find($item)?->name ?? (string) $item) : $item)
+                                    ->filter()
+                                    ->values()
+                                    ->toArray())
+                                ->helperText('Enter or select all technicians who handled this calibration')
+                                ->columnSpan(2),
+                            Select::make('meta.certificate_note_preset')
+                                ->label('Certificate Dip-Reading Note Preset')
+                                ->options(CertificateDipNotes::options())
+                                ->placeholder('Choose a preset message...')
+                                ->dehydrated(false)
+                                ->live()
+                                ->afterStateUpdated(function (Set $set, ?string $state) {
+                                    if (filled($state)) {
+                                        $set('meta.certificate_note', $state);
+                                    }
+                                })
+                                ->columnSpanFull(),
+                            Textarea::make('meta.certificate_note')
+                                ->label('Certificate Dip-Reading Note (Editable Override)')
+                                ->default(CertificateDipNotes::AIRBAGS_EMPTY->value)
+                                ->rows(2)
+                                ->helperText('Select a preset above or edit/override the exact message printed on the certificate.')
+                                ->columnSpanFull(),
                             Textarea::make('meta.remarks')->label('Remarks')->columnSpanFull(),
                         ]),
                     Step::make('Compartments')
@@ -80,6 +128,9 @@ class CalibrationForm
                                 ->label('Compartments')
                                 ->maxItems(fn(Get $get) => $get('number_of_compartments'))
                                 ->minItems(fn(Get $get) => $get('number_of_compartments'))
+                                ->addable(fn(?Model $record) => $record?->status !== CalibrationStatus::in_progress)
+                                ->deletable(fn(?Model $record) => $record?->status !== CalibrationStatus::in_progress)
+                                ->reorderable(fn(?Model $record) => $record?->status !== CalibrationStatus::in_progress)
                                 ->schema([
                                     TextInput::make('number')
                                         ->numeric()
@@ -94,6 +145,10 @@ class CalibrationForm
                                         ->numeric()
                                         ->required()
                                         ->label('Maximum Capacity'),
+                                    TextInput::make('height')
+                                        ->numeric()
+                                        ->suffix('mm')
+                                        ->label('Reference Height'),
                                 ])->itemLabel("Compartment")
                                 ->afterStateHydrated(function (Repeater $component, Set $set) {
                                     $state = $component->getState();
@@ -115,7 +170,7 @@ class CalibrationForm
                                         }
                                     }
                                 })->columnSpan(2)
-                                ->columns(3)
+                                ->columns(4)
                                 ->live()
                         ]),
                     Step::make('Permit To Work')

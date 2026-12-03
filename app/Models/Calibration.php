@@ -54,9 +54,15 @@ class Calibration extends Model implements Auditable
             return $this->cachedTechniciansList;
         }
 
-        $userIds = collect($this->meta['technicians'] ?? [])->flatten()->unique();
+        $entries = collect($this->meta['technicians'] ?? [])->flatten()->unique();
 
-        $this->cachedTechniciansList = $userIds->map(fn ($id) => User::find($id)?->name)
+        $this->cachedTechniciansList = $entries->map(function ($entry) {
+            if (is_numeric($entry)) {
+                return User::find($entry)?->name ?? (string) $entry;
+            }
+
+            return trim((string) $entry);
+        })
             ->filter()
             ->implode(' | ');
 
@@ -65,22 +71,22 @@ class Calibration extends Model implements Auditable
 
     public function vehicleCheckedBy()
     {
-        return User::find($this->sign_off_list['vehicle_checked_by'])->name ?? '';
+        return User::find($this->sign_off_list['vehicle_checked_by'] ?? null)?->name ?? '';
     }
 
     public function stickerPutBy()
     {
-        return User::find($this->sign_off_list['sticker_put_by'])->name ?? '';
+        return User::find($this->sign_off_list['sticker_put_by'] ?? null)?->name ?? '';
     }
 
     public function meterControlledBy()
     {
-        return User::find($this->sign_off_list['meter_controlled_by'])->name ?? '';
+        return User::find($this->sign_off_list['meter_controlled_by'] ?? null)?->name ?? '';
     }
 
     public function calibrateBy()
     {
-        return User::find($this->sign_off_list['calibrated_by'])->name ?? '';
+        return User::find($this->sign_off_list['calibrated_by'] ?? null)?->name ?? '';
     }
 
     public function readings(): Calibration|HasMany
