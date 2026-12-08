@@ -23,6 +23,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CalibrationsTable
 {
@@ -186,14 +187,39 @@ class CalibrationsTable
     {
         return [
             TextColumn::make('calibration_number')->weight(FontWeight::Bold)->searchable()->sortable(),
-            TextColumn::make('truck.reg_info')->searchable()->sortable(),
-            TextColumn::make('technicians_list')->label('Technicians')->searchable()->sortable(),
+            TextColumn::make('truck.reg_info')
+                ->label('Truck Details')
+                ->description(fn($record) => $record->truck?->owner_name)
+                ->searchable(query: function (Builder $query, string $search): Builder {
+                    return $query->whereHas('truck', function (Builder $truckQuery) use ($search) {
+                        $truckQuery
+                            ->where('horse_reg', 'like', "%{$search}%")
+                            ->orWhere('trailer_reg', 'like', "%{$search}%")
+                            ->orWhere('owner_name', 'like', "%{$search}%");
+                    });
+                })
+                ->sortable(query: function (Builder $query, string $direction): Builder {
+                    return $query->orderBy(
+                        \App\Models\Truck::select('owner_name')
+                            ->whereColumn('trucks.id', 'calibrations.truck_id')
+                            ->limit(1),
+                        $direction
+                    );
+                }),
+            TextColumn::make('technicians_list')
+                ->label('Technicians')
+                ->searchable(query: function (Builder $query, string $search): Builder {
+                    return $query->where('meta', 'like', "%{$search}%");
+                }),
             TextColumn::make('calibration_date')->date()->searchable()->sortable(),
             TextColumn::make('calibrate_using')->label('Calibration Type')->searchable()->sortable(),
             TextColumn::make('status')->color(fn($state) => $state->color())
                 ->formatStateUsing(fn($state) => $state->label())
                 ->searchable()->sortable(),
-            TextColumn::make('number_of_compartments')->label('Comparts')->searchable()->state(fn($record) => $record->compartments->count())->sortable(),
+            TextColumn::make('compartments_count')
+                ->counts('compartments')
+                ->label('Comparts')
+                ->sortable(),
             IconColumn::make('up_to_date')->label('Check List')->boolean()
         ];
     }

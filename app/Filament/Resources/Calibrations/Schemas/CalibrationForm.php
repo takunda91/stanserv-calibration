@@ -72,11 +72,11 @@ class CalibrationForm
                                 ->numeric()
                                 ->suffix('mm'),
                             TextInput::make('number_of_compartments')->numeric()
-                                ->dehydrated(false)
                                 ->minValue(1)
                                 ->live()
                                 ->required()
                                 ->disabled(fn(?Model $record) => $record?->status === CalibrationStatus::in_progress)
+                                ->dehydrated(false)
                                 ->afterStateHydrated(function (Get $get, Set $set, $state, ?Model $record = null) {
                                     $count = $record ? $record->compartments()->count() : 1;
                                     if (is_null($state) || $state === '') {

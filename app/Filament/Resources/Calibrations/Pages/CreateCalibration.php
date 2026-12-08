@@ -19,6 +19,7 @@ class CreateCalibration extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        unset($data['number_of_compartments']);
         $data['status'] = CalibrationStatus::pending;
         return $data;
     }

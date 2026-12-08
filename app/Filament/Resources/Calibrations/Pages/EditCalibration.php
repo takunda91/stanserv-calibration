@@ -25,4 +25,10 @@ class EditCalibration extends EditRecord
     {
         return $this->getResource()::getUrl('index');
     }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        unset($data['number_of_compartments']);
+        return $data;
+    }
 }
