@@ -106,7 +106,7 @@
         .certificate {
             position: relative;
             z-index: 1;
-            padding: 14mm 16mm 14mm 16mm;
+            padding: 14mm 12mm 14mm 12mm;
         }
 
         /* ── Header: Logo | Branding | QR ── */
@@ -116,27 +116,27 @@
             align-items: flex-start;
             margin-bottom: 3mm;
             padding-bottom: 3mm;
-            height: 18mm;
+            height: 19mm;
         }
 
         .header-logo {
-            width: 55mm;
+            width: 66mm;
             flex-shrink: 0;
             display: flex;
             align-items: center;
         }
 
         .header-logo img {
-            width: 55mm;
+            width: 66mm;
             height: auto;
             object-fit: contain;
         }
 
         .repeating-logo {
             position: fixed;
-            top: 14mm;
-            left: 16mm;
-            width: 55mm;
+            top: 11mm;
+            left: 12mm;
+            width: 66mm;
             z-index: 210;
             pointer-events: none;
         }
@@ -150,40 +150,39 @@
 
         .repeating-qr {
             position: fixed;
-            top: 11mm;
-            right: 16mm;
-            width: 90px;
+            top: 10mm;
+            right: 12mm;
             z-index: 210;
             display: flex;
             flex-direction: column;
-            align-items: flex-end;
-            gap: 1mm;
+            align-items: center;
+            gap: 0.8mm;
         }
 
         .repeating-header-line {
             position: fixed;
-            top: 32mm;
-            left: 16mm;
-            right: 16mm;
+            top: 33mm;
+            left: 12mm;
+            right: 12mm;
             border-bottom: 1.5px solid #000;
             z-index: 205;
         }
 
         .qr-verify-text {
-            width: 90px;
             font-size: 6pt;
             font-weight: bold;
-            line-height: 1.1;
+            line-height: 1;
             text-align: center;
             text-transform: uppercase;
+            white-space: nowrap;
         }
 
         .repeating-header-center {
             position: fixed;
             top: 10mm;
-            left: 73mm;
-            right: 44mm;
-            height: 20mm;
+            left: 80mm;
+            right: 40mm;
+            height: 21mm;
             z-index: 210;
             display: flex;
             align-items: center;
@@ -192,8 +191,8 @@
         }
 
         .header-saz-badge {
-            width: 17mm;
-            height: 17mm;
+            width: 19mm;
+            height: 19mm;
             flex-shrink: 0;
         }
 
@@ -214,7 +213,7 @@
 
         .header-red-number {
             color: #c02424;
-            font-size: 14pt;
+            font-size: 15.5pt;
             font-weight: bold;
             font-family: Arial, sans-serif;
             letter-spacing: 1px;
@@ -223,7 +222,7 @@
 
         .header-red-iso {
             color: #c02424;
-            font-size: 6.5pt;
+            font-size: 7.5pt;
             font-weight: bold;
             font-family: Arial, sans-serif;
             text-transform: uppercase;
@@ -235,7 +234,7 @@
         /* ── Certificate title ── */
         .cert-title {
             text-align: center;
-            font-size: 13pt;
+            font-size: 14.5pt;
             font-weight: bold;
             font-family: 'Courier New', Courier, monospace;
             margin: 3mm 0 1.5mm;
@@ -252,7 +251,7 @@
         .info-box {
             border: 1px solid #000;
             padding: 2.5mm 3mm;
-            font-size: 9pt;
+            font-size: 10.5pt;
             font-weight: bold;
             margin-bottom: 2mm;
         }
@@ -261,7 +260,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 8pt;
+            font-size: 9.5pt;
             table-layout: fixed;
         }
 
@@ -275,7 +274,7 @@
             background: #e0e0e0;
             text-align: center;
             font-weight: bold;
-            font-size: 8pt;
+            font-size: 9pt;
             vertical-align: middle;
         }
 
@@ -283,7 +282,22 @@
             text-align: center;
             font-weight: bold;
             font-family: 'Courier New', Courier, monospace;
-            font-size: 8pt;
+            font-size: 9.5pt;
+            white-space: nowrap;
+        }
+
+        table.dense-table {
+            font-size: 8.75pt;
+        }
+
+        table.dense-table th {
+            font-size: 8.25pt;
+            padding: 1.5px 2px;
+        }
+
+        table.dense-table tbody td {
+            font-size: 8.75pt;
+            padding: 1.5px 2px;
         }
 
         thead {
@@ -295,19 +309,19 @@
         }
 
         .table-footer-note {
-            font-size: 7pt;
+            font-size: 8pt;
             font-weight: bold;
             text-align: center;
             border-top: 1.5px solid #000;
-            padding: 1px 3px;
-            line-height: 1.2;
+            padding: 1.5px 3px;
+            line-height: 1.25;
             margin-top: 0.5mm;
             page-break-inside: avoid;
         }
 
         .table-footer-note.compact {
-            font-size: 6.5pt;
-            line-height: 1.1;
+            font-size: 7.5pt;
+            line-height: 1.15;
         }
 
         /* ── Notes below table ── */
@@ -336,7 +350,7 @@
 
         /* ── Traceability / legal text ── */
         .traceability {
-            font-size: 7pt;
+            font-size: 8pt;
             margin-top: 0;
         }
 
@@ -355,12 +369,12 @@
         .sig-section {
             display: flex;
             gap: 5mm;
-            margin-top: 1mm;
+            margin-top: 1.5mm;
         }
 
         .sig-block {
             flex: 1;
-            font-size: 8pt;
+            font-size: 9pt;
         }
 
         .sig-line {
@@ -370,14 +384,14 @@
         }
 
         .sig-label {
-            font-size: 7.5pt;
+            font-size: 8.5pt;
             color: #333;
         }
 
         /* ── Reference condition ── */
         .ref-condition {
             font-style: italic;
-            font-size: 7.5pt;
+            font-size: 8.5pt;
             text-align: center;
             margin-top: 0.8mm;
             padding-top: 0.6mm;
@@ -393,7 +407,7 @@
         .table-page.continued-page {
             page-break-before: always;
             margin-top: 0;
-            padding-top: 36mm;
+            padding-top: 37mm;
             min-height: 252mm;
         }
 
@@ -404,7 +418,7 @@
         .table-page-number {
             margin-top: auto;
             padding-top: 2mm;
-            font-size: 7.5pt;
+            font-size: 8.5pt;
             font-weight: bold;
             text-align: right;
             padding-right: 2mm;
@@ -466,7 +480,7 @@
 
     <div class="repeating-qr">
         <img src="{{ $qrData }}" alt="QR Code" style="width: 52px; height: 52px; display: block;">
-        <div class="qr-verify-text">Scan QR code to verify certificate</div>
+        <div class="qr-verify-text">Scan to verify</div>
     </div>
 
     <div class="repeating-header-center">
@@ -515,14 +529,15 @@
             @php
                 $compartments = $calibration->compartments;
                 $isSingleCompartment = $compartments->count() === 1;
+                $isDenseTable = $compartments->count() >= 6;
                 $safePrint = $safePrint ?? false;
-                $singleCompartmentRowsFirstPage = $safePrint ? 43 : 45;
-                $singleCompartmentRowsContinuedPage = $safePrint ? 45 : 54;
-                $multiCompartmentRowsFirstPage = $safePrint ? 43 : 44;
-                $multiCompartmentRowsContinuedPage = $safePrint ? 45 : 54;
+                $singleCompartmentRowsFirstPage = $safePrint ? 38 : 40;
+                $singleCompartmentRowsContinuedPage = $safePrint ? 42 : 48;
+                $multiCompartmentRowsFirstPage = $safePrint ? 37 : 39;
+                $multiCompartmentRowsContinuedPage = $safePrint ? 42 : 48;
                 $singleCompartmentReadingsFirstPage = $singleCompartmentRowsFirstPage * 4;
                 $singleCompartmentReadingsContinuedPage = $singleCompartmentRowsContinuedPage * 4;
-                $finalContentShareRowsLimit = 50;
+                $finalContentShareRowsLimit = 40;
             @endphp
             @if ($isSingleCompartment)
                 @php
@@ -644,7 +659,7 @@
                 @foreach ($rowPages as $rowPage)
                     <div
                         class="table-page {{ $loop->first ? '' : 'continued-page' }} {{ $loop->last ? 'last-table-page' : '' }}">
-                        <table>
+                        <table class="{{ $isDenseTable ? 'dense-table' : '' }}">
                             <thead>
                                 <tr>
                                     @foreach ($compartments as $compartment)
