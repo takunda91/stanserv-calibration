@@ -50,7 +50,7 @@ class CalibrationForm
                                         }
                                     })
                                 )
-                                ->getOptionLabelFromRecordUsing(fn($record) => "$record->owner_name ($record->horse_reg | $record->trailer_reg)")
+                                ->getOptionLabelFromRecordUsing(fn($record) => "$record->owner_name ($record->reg_info)")
                                 ->disabled(fn(?Model $record) => $record?->status === CalibrationStatus::in_progress)
                                 ->dehydrated()
                                 ->preload()
@@ -114,7 +114,7 @@ class CalibrationForm
                                 ->columnSpanFull(),
                             Textarea::make('meta.certificate_note')
                                 ->label('Certificate Dip-Reading Note (Editable Override)')
-                                ->default(CertificateDipNotes::AIRBAGS_EMPTY->value)
+                                ->default(CertificateDipNotes::MARKED_POSITION->value)
                                 ->rows(2)
                                 ->helperText('Select a preset above or edit/override the exact message printed on the certificate.')
                                 ->columnSpanFull(),
@@ -173,65 +173,6 @@ class CalibrationForm
                                 ->columns(4)
                                 ->live()
                         ]),
-                    Step::make('Permit To Work')
-                        ->columns()
-                        ->schema([
-                            Fieldset::make('Pre-Calibration Safety Checks')->columnSpanFull()
-                                ->schema([
-                                    Toggle::make('permit_to_work.ppe_worn')->label('PPE Worn'),
-                                    Toggle::make('permit_to_work.safety_harness_properly_worn')->label('Safety Harness Properly Worn'),
-                                    Toggle::make('permit_to_work.distractions_removed')->label('Distractions Removed'),
-                                    Toggle::make('permit_to_work.correct_equipment_available')->label('Correct Equipment Available'),
-                                    Toggle::make('permit_to_work.hazards_identified')->label('Have All Hazards Been Identified'),
-                                    Toggle::make('permit_to_work.residual_fuel_product_drained')
-                                        ->label('Residual Fuel Or Product Drained'),
-                                    Toggle::make('permit_to_work.proper_ladder_on_truck')->label('Is There A Proper Ladder Fitted On Truck'),
-                                    Toggle::make('permit_to_work.wheel_chokes_on_truck')->label('Are Wheel Chokes Applied On Truck'),
-                                    Toggle::make('permit_to_work.guard_rails_fitted')->label('Are Guard Rails Fitted'),
-                                    Toggle::make('permit_to_work.toxic_and_corrosive_hazards')->label('Toxic And Corrosive Hazards Considered'),
-                                    Toggle::make('permit_to_work.potential_environmental_impact')->label('Potential Environmental Impact Considered'),
-                                    Toggle::make('permit_to_work.water_leaks')->label('Are There Water Leaks'),
-                                    Toggle::make('permit_to_work.equipment_preuse_inspection')->label('Equipment Pre-use Inspection done'),
-                                    Toggle::make('permit_to_work.truck_pneumatics_system_working')->label('Is Truck Pneumatics System In Good Order'),
-                                ])
-                                ->columns(2)
-                        ]),
-                    Step::make('Risk Assessment')
-                        ->columns()
-                        ->schema([
-                            Fieldset::make('Hazard Identification  and Risk Assessment')->columnSpanFull()
-                                ->schema([
-                                    Toggle::make('risk_assessment.flammable_vapours')->label('Flammable Vapours'),
-                                    Toggle::make('risk_assessment.electricity')->label('Electricity'),
-                                    Toggle::make('risk_assessment.elevated_positions')->label('Elevated Positions'),
-                                    Toggle::make('risk_assessment.flammable_liquids')->label('Flammable Liquids'),
-                                    Toggle::make('risk_assessment.pressurized_substances')->label('Pressurized Substances'),
-                                    Toggle::make('risk_assessment.noise')->label('Noise'),
-                                    Toggle::make('risk_assessment.dust')->label('Dust'),
-                                    Toggle::make('risk_assessment.inhalation_of_vapours')->label('Inhalation of Vapours'),
-                                    Toggle::make('risk_assessment.moving_vehicles_and_machinery')->label('Moving Vehicles and Machinery'),
-                                    Toggle::make('risk_assessment.slippery_surfaces')->label('Slippery Surfaces'),
-                                    Toggle::make('risk_assessment.chemical_exposures')->label('Chemical Exposures')
-                                ])
-                        ]),
-                    Step::make('Pre Calibration Safety Checklist')
-                        ->columns()
-                        ->schema([
-                            Fieldset::make('Pre-Calibration Safety Checks')->columnSpanFull()
-                                ->schema([
-                                    Toggle::make('precheck.general_conditions_satisfactory')->label('General Conditions Satisfactory'),
-                                    Toggle::make('precheck.electrics_satisfactory')->label('Electrics Satisfactory'),
-                                    Toggle::make('precheck.brakes')->label('Brakes'),
-                                    Toggle::make('precheck.fire_extinguisher')->label('Fire Extinguisher Available'),
-                                    Toggle::make('precheck.pneumatics_satisfactory')->label('Pneumatics Satisfactory'),
-                                    Toggle::make('precheck.last_service_known')->label('Last Service Known')->default(false)->live(),
-                                    DatePicker::make('precheck.last_service_date')->visible(fn(Get $get) => $get('precheck.last_service_known') == true)
-                                        ->label('Last Service Date'),
-
-                                ])
-                                ->columns(2)
-                        ]),
-
                 ])->columnSpanFull()
                     ->submitAction(new HtmlString(Blade::render(<<<BLADE
                                     <x-filament::button

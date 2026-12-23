@@ -119,6 +119,7 @@ class CalibrationInfolist
                 ->columns()
                 ->compact(),
             Section::make('Permit To Work')
+                ->visible(fn($record) => filled($record->permit_to_work))
                 ->columns()
                 ->schema([
                     Fieldset::make('Pre-Calibration Safety Checks')->columnSpanFull()->columns(3)
@@ -143,6 +144,7 @@ class CalibrationInfolist
                 ->collapsible()
                 ->columns(4)->compact(),
             Section::make('Risk Assessment')
+                ->visible(fn($record) => filled($record->risk_assessment))
                 ->columns()
                 ->schema([
                     Fieldset::make('Hazard Identification  and Risk Assessment')->columnSpanFull()->columns(3)
@@ -164,6 +166,7 @@ class CalibrationInfolist
                 ->columns(4)->compact(),
 
             Section::make('Pre Calibration Safety Checklist')
+                ->visible(fn($record) => filled($record->precheck))
                 ->columns()
                 ->schema([
                     Fieldset::make('Pre-Calibration Safety Checks')->columnSpanFull()->columns(3)
@@ -207,14 +210,12 @@ class CalibrationInfolist
         return Action::make('viewInterpolations')
             ->label(fn($record) => (string)($record->interpolations->count()))
             ->icon(Heroicon::OutlinedShieldExclamation)
-            ->tooltip('View Interpolations')
+            ->tooltip('View & Edit Interpolations')
             ->modalHeading(fn($record) => "Compartment {$record->number} - Interpolations")
-            ->modalContent(fn($record) => view('filament.resources.calibrations.pages.interpolations-table', [
+            ->modalContent(fn($record) => view('filament.compartment-interpolations-modal', [
                 'compartment' => $record,
-                'interpolations' => $record->interpolations()->orderBy('volume')->get(),
-                'manual' => $record->readings(),
-                'hasWidget' => true
             ]))->modalSubmitAction(false)
+            ->modalWidth('5xl')
             ->slideOver();
     }
 

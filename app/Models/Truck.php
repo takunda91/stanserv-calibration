@@ -23,7 +23,9 @@ class Truck extends Model
 
     public function getRegInfoAttribute(): string
     {
-        return "$this->horse_reg | $this->trailer_reg" ;
+        return collect([$this->horse_reg, $this->trailer_reg])
+            ->filter(fn ($value) => filled($value))
+            ->implode(' | ');
     }
 
     public function calibrations(): Truck|HasMany

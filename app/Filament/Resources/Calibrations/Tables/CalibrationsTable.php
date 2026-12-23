@@ -220,7 +220,7 @@ class CalibrationsTable
                 ->counts('compartments')
                 ->label('Comparts')
                 ->sortable(),
-            IconColumn::make('up_to_date')->label('Check List')->boolean()
+            IconColumn::make('up_to_date')->label('Interpolated')->boolean()
         ];
     }
 }

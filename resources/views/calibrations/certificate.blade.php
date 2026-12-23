@@ -724,7 +724,7 @@
                 @php
                     $certificateDipNote = filled($calibration->meta['certificate_note'] ?? null)
                         ? $calibration->meta['certificate_note']
-                        : \App\Enums\CertificateDipNotes::AIRBAGS_EMPTY->value;
+                        : \App\Enums\CertificateDipNotes::MARKED_POSITION->value;
                 @endphp
                 <p><strong>{{ $certificateDipNote }}</strong></p>
             </div>
